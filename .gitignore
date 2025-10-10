@@ -61,7 +61,6 @@ pids
 .cache/
 .parcel-cache/
 
-# ===== YOUR SPECIFIC FILES TO IGNORE =====
 cruise-ship-management.zip
 DEPLOYMENT.md
 .env.local

@@ -235,18 +235,18 @@ export function HeadCookDashboard() {
                         <p className="text-xs text-muted-foreground">Placed: {order.createdAt.toLocaleString()}</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-lg font-bold text-primary">${order.totalAmount.toFixed(2)}</p>
-                        <p className="text-xs text-muted-foreground">{order.items.length} items</p>
+                        <p className="text-lg font-bold text-primary">${(order.totalAmount || 0).toFixed(2)}</p>
+                        <p className="text-xs text-muted-foreground">{(order.items || []).length} items</p>
                       </div>
                     </div>
 
                     <div className="mb-3 space-y-1">
-                      {order.items.map((item, index) => (
+                      {(order.items || []).map((item, index) => (
                         <div key={index} className="flex justify-between text-sm">
                           <span>
                             {item.quantity}x {item.name}
                           </span>
-                          <span className="text-muted-foreground">${(item.price * item.quantity).toFixed(2)}</span>
+                          <span className="text-muted-foreground">${((item.price || 0) * (item.quantity || 0)).toFixed(2)}</span>
                         </div>
                       ))}
                     </div>

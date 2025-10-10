@@ -276,8 +276,8 @@ export function ManagerDashboard() {
                               <Clock className="h-3 w-3" />
                               {booking.showTime}
                             </div>
-                            <div>Seats: {booking.seats.join(", ")}</div>
-                            <div>${booking.totalAmount.toFixed(2)}</div>
+                            <div>Seats: {(booking.seats || []).join(", ")}</div>
+                            <div>${(booking.totalAmount || 0).toFixed(2)}</div>
                           </div>
                         </div>
                         <Badge variant={booking.status === "confirmed" ? "default" : "secondary"}>
@@ -367,7 +367,7 @@ export function ManagerDashboard() {
                               {booking.sessionTime.toLocaleTimeString()}
                             </div>
                           </div>
-                          <div className="text-xs text-muted-foreground">Equipment: {booking.equipment.join(", ")}</div>
+                          <div className="text-xs text-muted-foreground">Equipment: {(booking.equipment || []).join(", ")}</div>
                         </div>
                         <Badge
                           variant={
@@ -404,7 +404,7 @@ export function ManagerDashboard() {
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <PartyPopper className="h-4 w-4 text-secondary" />
-                            <span className="font-medium capitalize">{booking.hallType.replace("-", " ")}</span>
+                            <span className="font-medium capitalize">{(booking.hallType || '').replace("-", " ")}</span>
                           </div>
                           <div className="flex items-center gap-4 text-sm text-muted-foreground">
                             <div className="flex items-center gap-1">

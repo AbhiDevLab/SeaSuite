@@ -20,7 +20,14 @@ interface AuthContextType {
   firebaseUser: FirebaseUser | null
   loading: boolean
   signIn: (email: string, password: string) => Promise<void>
-  signUp: (email: string, password: string, name: string, role: UserRole) => Promise<void>
+  signUp: (
+    email: string,
+    password: string,
+    name: string,
+    role: UserRole,
+    voyagerId?: string,
+    locale?: string
+  ) => Promise<void>
   signOut: () => Promise<void>
   isFirebaseConfigured: boolean
 }
@@ -56,6 +63,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               role: userData.role,
               name: userData.name,
               createdAt: userData.createdAt?.toDate() || new Date(),
+              voyagerId: userData.voyagerId,
+              locale: userData.locale,
             })
             setFirebaseUser(firebaseUser)
             logger.info("User authenticated", { userId: firebaseUser.uid, role: userData.role })
@@ -87,7 +96,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  const signUp = async (email: string, password: string, name: string, role: UserRole) => {
+  const signUp = async (
+    email: string,
+    password: string,
+    name: string,
+    role: UserRole,
+    voyagerId?: string,
+    locale?: string
+  ) => {
     if (!auth || !db) {
       throw new Error("Firebase is not configured. Please add Firebase environment variables.")
     }
@@ -101,6 +117,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         name,
         role,
         createdAt: new Date(),
+        voyagerId: voyagerId || null,
+        locale: locale || "en",
       })
 
       logger.logUserAction(result.user.uid, "SIGN_UP", { email, role })

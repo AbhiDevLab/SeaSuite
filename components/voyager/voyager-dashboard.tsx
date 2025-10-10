@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { motion } from "framer-motion"
 import { Ship, LogOut, Utensils, Package, Film, Scissors, Dumbbell, PartyPopper } from "lucide-react"
 import { CateringOrdering } from "./catering-ordering"
 import { StationeryOrdering } from "./stationery-ordering"
@@ -47,7 +48,9 @@ export function VoyagerDashboard() {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
         <div className="mb-8">
-          <h1 className="mb-2 text-3xl font-bold text-primary">Welcome Aboard, {user?.name}</h1>
+          <motion.h1 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="mb-2 text-3xl font-bold text-primary">
+            Welcome Aboard, {user?.name}
+          </motion.h1>
           <p className="text-muted-foreground">Order items and book facilities for your cruise experience</p>
         </div>
 

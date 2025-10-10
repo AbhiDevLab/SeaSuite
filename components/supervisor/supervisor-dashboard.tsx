@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { collection, getDocs, updateDoc, doc } from "firebase/firestore"
+import { collection, getDocs, updateDoc, doc, onSnapshot, orderBy } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 import { useAuth } from "@/contexts/auth-context"
 import { logger } from "@/lib/logger"
@@ -22,7 +22,18 @@ export function SupervisorDashboard() {
   const { toast } = useToast()
 
   useEffect(() => {
-    fetchOrders()
+    const qUnsub = onSnapshot(collection(db, "stationeryOrders"), (snap) => {
+      const ordersData = snap.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+        createdAt: doc.data().createdAt?.toDate() || new Date(),
+        updatedAt: doc.data().updatedAt?.toDate() || new Date(),
+      })) as StationeryOrder[]
+      ordersData.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      setOrders(ordersData)
+    })
+    setLoading(false)
+    return () => qUnsub && qUnsub()
   }, [])
 
   const fetchOrders = async () => {

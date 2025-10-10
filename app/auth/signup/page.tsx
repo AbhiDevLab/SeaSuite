@@ -21,6 +21,8 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("")
   const [name, setName] = useState("")
   const [role, setRole] = useState<UserRole>("voyager")
+  const [voyagerId, setVoyagerId] = useState("")
+  const [locale, setLocale] = useState("en")
   const [loading, setLoading] = useState(false)
   const { signUp, isFirebaseConfigured } = useAuth()
   const router = useRouter()
@@ -31,7 +33,7 @@ export default function SignUpPage() {
     setLoading(true)
 
     try {
-      await signUp(email, password, name, role)
+      await signUp(email, password, name, role, voyagerId || undefined, locale)
       toast({
         title: "Success",
         description: "Account created successfully",
@@ -83,6 +85,17 @@ export default function SignUpPage() {
               />
             </div>
             <div className="space-y-2">
+              <Label htmlFor="voyagerId">Voyager ID</Label>
+              <Input
+                id="voyagerId"
+                type="text"
+                placeholder="VGR-123456"
+                value={voyagerId}
+                onChange={(e) => setVoyagerId(e.target.value)}
+                disabled={!isFirebaseConfigured}
+              />
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
@@ -122,6 +135,19 @@ export default function SignUpPage() {
                   <SelectItem value="manager">Manager</SelectItem>
                   <SelectItem value="head-cook">Head Cook</SelectItem>
                   <SelectItem value="supervisor">Supervisor</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="locale">Language</Label>
+              <Select value={locale} onValueChange={(v) => setLocale(v)} disabled={!isFirebaseConfigured}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="en">English</SelectItem>
+                  <SelectItem value="es">Español</SelectItem>
+                  <SelectItem value="fr">Français</SelectItem>
                 </SelectContent>
               </Select>
             </div>

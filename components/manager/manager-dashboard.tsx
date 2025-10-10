@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { collection, getDocs } from "firebase/firestore"
+import { collection, getDocs, onSnapshot, orderBy } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 import { useAuth } from "@/contexts/auth-context"
 import { logger } from "@/lib/logger"
@@ -22,7 +22,71 @@ export function ManagerDashboard() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetchAllBookings()
+    const unsubscribes: Array<() => void> = []
+    try {
+      unsubscribes.push(
+        onSnapshot(
+          collection(db, "movieBookings"),
+          (snap) => {
+            setMovieBookings(
+              snap.docs
+                .map((doc) => ({ id: doc.id, ...doc.data(), createdAt: doc.data().createdAt?.toDate() || new Date() })) as MovieBooking[]
+            )
+          }
+        )
+      )
+      unsubscribes.push(
+        onSnapshot(
+          collection(db, "salonBookings"),
+          (snap) => {
+            setSalonBookings(
+              snap.docs
+                .map((doc) => ({
+                  id: doc.id,
+                  ...doc.data(),
+                  appointmentTime: doc.data().appointmentTime?.toDate() || new Date(),
+                  createdAt: doc.data().createdAt?.toDate() || new Date(),
+                })) as SalonBooking[]
+            )
+          }
+        )
+      )
+      unsubscribes.push(
+        onSnapshot(
+          collection(db, "fitnessBookings"),
+          (snap) => {
+            setFitnessBookings(
+              snap.docs
+                .map((doc) => ({
+                  id: doc.id,
+                  ...doc.data(),
+                  sessionTime: doc.data().sessionTime?.toDate() || new Date(),
+                  createdAt: doc.data().createdAt?.toDate() || new Date(),
+                })) as FitnessBooking[]
+            )
+          }
+        )
+      )
+      unsubscribes.push(
+        onSnapshot(
+          collection(db, "partyHallBookings"),
+          (snap) => {
+            setPartyHallBookings(
+              snap.docs
+                .map((doc) => ({
+                  id: doc.id,
+                  ...doc.data(),
+                  eventDate: doc.data().eventDate?.toDate() || new Date(),
+                  createdAt: doc.data().createdAt?.toDate() || new Date(),
+                })) as PartyHallBooking[]
+            )
+          }
+        )
+      )
+    } finally {
+      setLoading(false)
+    }
+    return () => unsubscribes.forEach((u) => u && u())
   }, [])
 
   const fetchAllBookings = async () => {

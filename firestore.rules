@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() { return request.auth != null; }
+    function isAdmin() { return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'; }
+    function hasRole(role) { return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role; }
+
+    match /users/{uid} {
+      allow read: if isSignedIn() && uid == request.auth.uid || isAdmin();
+      allow create: if isSignedIn() && uid == request.auth.uid;
+      allow update: if isSignedIn() && uid == request.auth.uid && !("role" in request.resource.data.diff(resource.data).affectedKeys()) || isAdmin();
+    }
+
+    match /cateringOrders/{id} {
+      allow create: if isSignedIn();
+      allow read: if isSignedIn();
+      allow update: if hasRole('head-cook') || (isSignedIn() && resource.data.voyagerId == request.auth.uid);
+    }
+
+    match /stationeryOrders/{id} {
+      allow create: if isSignedIn();
+      allow read: if isSignedIn();
+      allow update: if hasRole('supervisor') || (isSignedIn() && resource.data.voyagerId == request.auth.uid);
+    }
+
+    match /{col in ['movieBookings','salonBookings','fitnessBookings','partyHallBookings']}/{id} {
+      allow create: if isSignedIn();
+      allow read: if isSignedIn();
+      allow update: if hasRole('manager') || (isSignedIn() && resource.data.voyagerId == request.auth.uid);
+    }
+
+    match /inventory/{id} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /notifications/{id} {
+      allow create: if isSignedIn();
+      allow read, update: if isSignedIn();
+    }
+  }
+}
+
+

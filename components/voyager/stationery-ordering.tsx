@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { collection, getDocs, addDoc, query, where } from "firebase/firestore"
+import { collection, getDocs, addDoc, query, where, onSnapshot, orderBy } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 import { useAuth } from "@/contexts/auth-context"
 import { logger } from "@/lib/logger"
@@ -28,7 +28,10 @@ export function StationeryOrdering() {
 
   useEffect(() => {
     fetchItems()
-    fetchOrders()
+    const unsubscribe = subscribeOrders()
+    return () => {
+      unsubscribe && unsubscribe()
+    }
   }, [])
 
   const fetchItems = async () => {
@@ -53,19 +56,25 @@ export function StationeryOrdering() {
     }
   }
 
-  const fetchOrders = async () => {
+  const subscribeOrders = () => {
     try {
-      const q = query(collection(db, "stationeryOrders"), where("voyagerId", "==", user!.id))
-      const querySnapshot = await getDocs(q)
-      const ordersData = querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-        createdAt: doc.data().createdAt?.toDate() || new Date(),
-        updatedAt: doc.data().updatedAt?.toDate() || new Date(),
-      })) as StationeryOrder[]
-      setOrders(ordersData)
+      const qy = query(
+        collection(db, "stationeryOrders"),
+        where("voyagerId", "==", user!.id),
+        orderBy("createdAt", "desc")
+      )
+      return onSnapshot(qy, (snap) => {
+        const data = snap.docs.map((d) => ({
+          id: d.id,
+          ...d.data(),
+          createdAt: d.data().createdAt?.toDate?.() || new Date(),
+          updatedAt: d.data().updatedAt?.toDate?.() || new Date(),
+        })) as StationeryOrder[]
+        setOrders(data)
+      })
     } catch (error: any) {
-      logger.error("Failed to fetch stationery orders", { error: error.message })
+      logger.error("Failed to subscribe stationery orders", { error: error.message })
+      return () => {}
     }
   }
 
@@ -124,13 +133,28 @@ export function StationeryOrdering() {
       const docRef = await addDoc(collection(db, "stationeryOrders"), orderData)
       logger.logOrderPlaced(user!.id, "stationery", docRef.id)
 
+      // Notify supervisor role
+      try {
+        await fetch("/api/notifications", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            toRole: "supervisor",
+            title: "New stationery order",
+            body: `Order ${docRef.id} placed by ${user!.name || user!.email}`,
+            metadata: { orderId: docRef.id },
+          }),
+        })
+      } catch (e) {
+        // non-blocking
+      }
+
       toast({
         title: "Order placed successfully",
         description: "Your stationery order has been submitted",
       })
 
       setCart([])
-      fetchOrders()
     } catch (error: any) {
       toast({
         title: "Error",

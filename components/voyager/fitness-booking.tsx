@@ -3,7 +3,7 @@
 import type React from "react"
 
 import { useState, useEffect } from "react"
-import { collection, addDoc, getDocs, query, where } from "firebase/firestore"
+import { collection, addDoc, getDocs, query, where, onSnapshot, orderBy } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 import { useAuth } from "@/contexts/auth-context"
 import { logger } from "@/lib/logger"
@@ -37,22 +37,29 @@ export function FitnessBooking() {
   const { toast } = useToast()
 
   useEffect(() => {
-    fetchBookings()
+    const unsubscribe = subscribeBookings()
+    return () => unsubscribe && unsubscribe()
   }, [])
 
-  const fetchBookings = async () => {
+  const subscribeBookings = () => {
     try {
-      const q = query(collection(db, "fitnessBookings"), where("voyagerId", "==", user!.id))
-      const querySnapshot = await getDocs(q)
-      const bookingsData = querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-        sessionTime: doc.data().sessionTime?.toDate() || new Date(),
-        createdAt: doc.data().createdAt?.toDate() || new Date(),
-      })) as FitnessBookingType[]
-      setBookings(bookingsData)
+      const qy = query(
+        collection(db, "fitnessBookings"),
+        where("voyagerId", "==", user!.id),
+        orderBy("createdAt", "desc")
+      )
+      return onSnapshot(qy, (snap) => {
+        const data = snap.docs.map((d) => ({
+          id: d.id,
+          ...d.data(),
+          sessionTime: d.data().sessionTime?.toDate?.() || new Date(),
+          createdAt: d.data().createdAt?.toDate?.() || new Date(),
+        })) as FitnessBookingType[]
+        setBookings(data)
+      })
     } catch (error: any) {
-      logger.error("Failed to fetch fitness bookings", { error: error.message })
+      logger.error("Failed to subscribe fitness bookings", { error: error.message })
+      return () => {}
     }
   }
 
@@ -103,7 +110,20 @@ export function FitnessBooking() {
       setSessionDate("")
       setSessionTime("")
       setDuration("60")
-      fetchBookings()
+
+      // Notify manager role
+      try {
+        await fetch("/api/notifications", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            toRole: "manager",
+            title: "New fitness booking",
+            body: `${user!.name || user!.email} booked a session`,
+            metadata: { bookingId: docRef.id },
+          }),
+        })
+      } catch (e) {}
     } catch (error: any) {
       toast({
         title: "Error",

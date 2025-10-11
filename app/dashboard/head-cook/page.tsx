@@ -1,7 +1,8 @@
 "use client"
 
 import { ProtectedRoute } from "@/components/protected-route"
-import { HeadCookDashboard } from "@/components/head-cook/head-cook-dashboard"
+import dynamic from "next/dynamic"
+const HeadCookDashboard = dynamic(() => import("@/components/head-cook/head-cook-dashboard").then(m => m.HeadCookDashboard), { ssr: false })
 
 export default function HeadCookPage() {
   return (

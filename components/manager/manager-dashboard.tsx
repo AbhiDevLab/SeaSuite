@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { collection, getDocs } from "firebase/firestore"
+import { collection, getDocs, onSnapshot, orderBy } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 import { useAuth } from "@/contexts/auth-context"
 import { logger } from "@/lib/logger"
@@ -22,7 +22,71 @@ export function ManagerDashboard() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetchAllBookings()
+    const unsubscribes: Array<() => void> = []
+    try {
+      unsubscribes.push(
+        onSnapshot(
+          collection(db, "movieBookings"),
+          (snap) => {
+            setMovieBookings(
+              snap.docs
+                .map((doc) => ({ id: doc.id, ...doc.data(), createdAt: doc.data().createdAt?.toDate() || new Date() })) as MovieBooking[]
+            )
+          }
+        )
+      )
+      unsubscribes.push(
+        onSnapshot(
+          collection(db, "salonBookings"),
+          (snap) => {
+            setSalonBookings(
+              snap.docs
+                .map((doc) => ({
+                  id: doc.id,
+                  ...doc.data(),
+                  appointmentTime: doc.data().appointmentTime?.toDate() || new Date(),
+                  createdAt: doc.data().createdAt?.toDate() || new Date(),
+                })) as SalonBooking[]
+            )
+          }
+        )
+      )
+      unsubscribes.push(
+        onSnapshot(
+          collection(db, "fitnessBookings"),
+          (snap) => {
+            setFitnessBookings(
+              snap.docs
+                .map((doc) => ({
+                  id: doc.id,
+                  ...doc.data(),
+                  sessionTime: doc.data().sessionTime?.toDate() || new Date(),
+                  createdAt: doc.data().createdAt?.toDate() || new Date(),
+                })) as FitnessBooking[]
+            )
+          }
+        )
+      )
+      unsubscribes.push(
+        onSnapshot(
+          collection(db, "partyHallBookings"),
+          (snap) => {
+            setPartyHallBookings(
+              snap.docs
+                .map((doc) => ({
+                  id: doc.id,
+                  ...doc.data(),
+                  eventDate: doc.data().eventDate?.toDate() || new Date(),
+                  createdAt: doc.data().createdAt?.toDate() || new Date(),
+                })) as PartyHallBooking[]
+            )
+          }
+        )
+      )
+    } finally {
+      setLoading(false)
+    }
+    return () => unsubscribes.forEach((u) => u && u())
   }, [])
 
   const fetchAllBookings = async () => {
@@ -212,8 +276,8 @@ export function ManagerDashboard() {
                               <Clock className="h-3 w-3" />
                               {booking.showTime}
                             </div>
-                            <div>Seats: {booking.seats.join(", ")}</div>
-                            <div>${booking.totalAmount.toFixed(2)}</div>
+                            <div>Seats: {(booking.seats || []).join(", ")}</div>
+                            <div>${(booking.totalAmount || 0).toFixed(2)}</div>
                           </div>
                         </div>
                         <Badge variant={booking.status === "confirmed" ? "default" : "secondary"}>
@@ -303,7 +367,7 @@ export function ManagerDashboard() {
                               {booking.sessionTime.toLocaleTimeString()}
                             </div>
                           </div>
-                          <div className="text-xs text-muted-foreground">Equipment: {booking.equipment.join(", ")}</div>
+                          <div className="text-xs text-muted-foreground">Equipment: {(booking.equipment || []).join(", ")}</div>
                         </div>
                         <Badge
                           variant={
@@ -340,7 +404,7 @@ export function ManagerDashboard() {
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <PartyPopper className="h-4 w-4 text-secondary" />
-                            <span className="font-medium capitalize">{booking.hallType.replace("-", " ")}</span>
+                            <span className="font-medium capitalize">{(booking.hallType || '').replace("-", " ")}</span>
                           </div>
                           <div className="flex items-center gap-4 text-sm text-muted-foreground">
                             <div className="flex items-center gap-1">

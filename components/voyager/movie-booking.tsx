@@ -3,7 +3,7 @@
 import type React from "react"
 
 import { useState, useEffect } from "react"
-import { collection, addDoc, getDocs, query, where } from "firebase/firestore"
+import { collection, addDoc, getDocs, query, where, onSnapshot, orderBy } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 import { useAuth } from "@/contexts/auth-context"
 import { logger } from "@/lib/logger"
@@ -34,21 +34,28 @@ export function MovieBooking() {
   const { toast } = useToast()
 
   useEffect(() => {
-    fetchBookings()
+    const unsubscribe = subscribeBookings()
+    return () => unsubscribe && unsubscribe()
   }, [])
 
-  const fetchBookings = async () => {
+  const subscribeBookings = () => {
     try {
-      const q = query(collection(db, "movieBookings"), where("voyagerId", "==", user!.id))
-      const querySnapshot = await getDocs(q)
-      const bookingsData = querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-        createdAt: doc.data().createdAt?.toDate() || new Date(),
-      })) as MovieBookingType[]
-      setBookings(bookingsData)
+      const qy = query(
+        collection(db, "movieBookings"),
+        where("voyagerId", "==", user!.id),
+        orderBy("createdAt", "desc")
+      )
+      return onSnapshot(qy, (snap) => {
+        const data = snap.docs.map((d) => ({
+          id: d.id,
+          ...d.data(),
+          createdAt: d.data().createdAt?.toDate?.() || new Date(),
+        })) as MovieBookingType[]
+        setBookings(data)
+      })
     } catch (error: any) {
-      logger.error("Failed to fetch movie bookings", { error: error.message })
+      logger.error("Failed to subscribe movie bookings", { error: error.message })
+      return () => {}
     }
   }
 
@@ -97,7 +104,20 @@ export function MovieBooking() {
       setSelectedMovie("")
       setSelectedShowTime("")
       setSelectedSeats([])
-      fetchBookings()
+
+      // Notify manager role
+      try {
+        await fetch("/api/notifications", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            toRole: "manager",
+            title: "New movie booking",
+            body: `${user!.name || user!.email} booked ${movie.title}`,
+            metadata: { bookingId: docRef.id },
+          }),
+        })
+      } catch (e) {}
     } catch (error: any) {
       toast({
         title: "Error",

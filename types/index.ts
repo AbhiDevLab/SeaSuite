@@ -6,6 +6,8 @@ export interface User {
   role: UserRole
   name: string
   createdAt: Date
+  voyagerId?: string
+  locale?: string
 }
 
 export interface CateringItem {

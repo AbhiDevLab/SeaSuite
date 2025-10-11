@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { collection, getDocs, updateDoc, doc } from "firebase/firestore"
+import { collection, getDocs, updateDoc, doc, onSnapshot, orderBy } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 import { useAuth } from "@/contexts/auth-context"
 import { logger } from "@/lib/logger"
@@ -22,7 +22,18 @@ export function SupervisorDashboard() {
   const { toast } = useToast()
 
   useEffect(() => {
-    fetchOrders()
+    const qUnsub = onSnapshot(collection(db, "stationeryOrders"), (snap) => {
+      const ordersData = snap.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+        createdAt: doc.data().createdAt?.toDate() || new Date(),
+        updatedAt: doc.data().updatedAt?.toDate() || new Date(),
+      })) as StationeryOrder[]
+      ordersData.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      setOrders(ordersData)
+    })
+    setLoading(false)
+    return () => qUnsub && qUnsub()
   }, [])
 
   const fetchOrders = async () => {
@@ -223,18 +234,18 @@ export function SupervisorDashboard() {
                         <p className="text-xs text-muted-foreground">Placed: {order.createdAt.toLocaleString()}</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-lg font-bold text-primary">${order.totalAmount.toFixed(2)}</p>
-                        <p className="text-xs text-muted-foreground">{order.items.length} items</p>
+                        <p className="text-lg font-bold text-primary">${(order.totalAmount || 0).toFixed(2)}</p>
+                        <p className="text-xs text-muted-foreground">{(order.items || []).length} items</p>
                       </div>
                     </div>
 
                     <div className="mb-3 space-y-1">
-                      {order.items.map((item, index) => (
+                      {(order.items || []).map((item, index) => (
                         <div key={index} className="flex justify-between text-sm">
                           <span>
                             {item.quantity}x {item.name}
                           </span>
-                          <span className="text-muted-foreground">${(item.price * item.quantity).toFixed(2)}</span>
+                          <span className="text-muted-foreground">${((item.price || 0) * (item.quantity || 0)).toFixed(2)}</span>
                         </div>
                       ))}
                     </div>

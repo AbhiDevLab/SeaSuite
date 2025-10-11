@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { useAuth } from "@/contexts/auth-context"
@@ -9,8 +9,24 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
-import { Ship, AlertCircle } from "lucide-react"
+import { AlertCircle } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+
+import Image from "next/image"
+import { useTheme } from "next-themes"
+
+function ThemeLogo() {
+  const { theme, resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  if (!mounted) return (
+    <Image src="/placeholder-logo.svg" alt="SeaSuite Logo" width={48} height={48} className="rounded-full shadow-lg" priority />
+  );
+  const isDark = (theme === "dark" || resolvedTheme === "dark");
+  return (
+    <Image src={isDark ? "/placeholder-logo-dark.svg" : "/placeholder-logo.svg"} alt="SeaSuite Logo" width={48} height={48} className="rounded-full shadow-lg bg-white dark:bg-zinc-900 p-1" priority />
+  );
+}
 
 export default function SignInPage() {
   const [email, setEmail] = useState("")
@@ -43,14 +59,14 @@ export default function SignInPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-blue-50 to-white p-4">
-      <Card className="w-full max-w-md">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-blue-50 via-white to-blue-100 dark:from-zinc-900 dark:via-zinc-950 dark:to-zinc-900 transition-colors p-4">
+      <Card className="w-full max-w-md rounded-3xl shadow-2xl bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md">
         <CardHeader className="text-center">
           <div className="mb-4 flex justify-center">
-            <Ship className="h-12 w-12 text-secondary" />
+            <ThemeLogo />
           </div>
-          <CardTitle className="text-2xl">Sign In</CardTitle>
-          <CardDescription>Enter your credentials to access your account</CardDescription>
+          <CardTitle className="text-2xl font-extrabold text-zinc-900 dark:text-white">Sign In</CardTitle>
+          <CardDescription className="text-zinc-700 dark:text-zinc-200">Enter your credentials to access your account</CardDescription>
         </CardHeader>
         <CardContent>
           {!isFirebaseConfigured && (
@@ -65,7 +81,7 @@ export default function SignInPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email" className="text-zinc-900 dark:text-zinc-100">Email</Label>
               <Input
                 id="email"
                 type="email"
@@ -77,7 +93,7 @@ export default function SignInPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password" className="text-zinc-900 dark:text-zinc-100">Password</Label>
               <Input
                 id="password"
                 type="password"
@@ -87,13 +103,13 @@ export default function SignInPage() {
                 disabled={!isFirebaseConfigured}
               />
             </div>
-            <Button type="submit" className="w-full" disabled={loading || !isFirebaseConfigured}>
+            <Button type="submit" className="w-full rounded-full font-bold shadow bg-gradient-to-r from-blue-500 to-cyan-500 text-white hover:from-blue-600 hover:to-cyan-600 transition" disabled={loading || !isFirebaseConfigured}>
               {loading ? "Signing in..." : "Sign In"}
             </Button>
           </form>
           <div className="mt-4 text-center text-sm">
-            <span className="text-muted-foreground">Don't have an account? </span>
-            <Link href="/auth/signup" className="text-secondary hover:underline">
+            <span className="text-zinc-700 dark:text-zinc-200">Don't have an account? </span>
+            <Link href="/auth/signup" className="text-blue-600 dark:text-cyan-400 hover:underline font-semibold">
               Sign Up
             </Link>
           </div>

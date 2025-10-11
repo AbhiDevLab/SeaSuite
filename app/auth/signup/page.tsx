@@ -1,8 +1,7 @@
 "use client"
 
 import type React from "react"
-
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { useAuth } from "@/contexts/auth-context"
@@ -10,11 +9,25 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
-import { Ship, AlertCircle } from "lucide-react"
+import { AlertCircle } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import Image from "next/image"
+import { useTheme } from "next-themes"
 import type { UserRole } from "@/types"
+
+function ThemeLogo() {
+  const { theme, resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  if (!mounted) return (
+    <Image src="/placeholder-logo.svg" alt="SeaSuite Logo" width={48} height={48} className="rounded-full shadow-lg" priority />
+  );
+  const isDark = (theme === "dark" || resolvedTheme === "dark");
+  return (
+    <Image src={isDark ? "/placeholder-logo-dark.svg" : "/placeholder-logo.svg"} alt="SeaSuite Logo" width={48} height={48} className="rounded-full shadow-lg bg-white dark:bg-zinc-900 p-1" priority />
+  );
+}
 
 export default function SignUpPage() {
   const [email, setEmail] = useState("")
@@ -51,14 +64,14 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-blue-50 to-white p-4">
-      <Card className="w-full max-w-md">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-blue-50 via-white to-blue-100 dark:from-zinc-900 dark:via-zinc-950 dark:to-zinc-900 transition-colors p-4">
+      <Card className="w-full max-w-md rounded-3xl shadow-2xl bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md">
         <CardHeader className="text-center">
           <div className="mb-4 flex justify-center">
-            <Ship className="h-12 w-12 text-secondary" />
+            <ThemeLogo />
           </div>
-          <CardTitle className="text-2xl">Sign Up</CardTitle>
-          <CardDescription>Create your account to get started</CardDescription>
+          <CardTitle className="text-2xl font-extrabold text-zinc-900 dark:text-white">Sign Up</CardTitle>
+          <CardDescription className="text-zinc-700 dark:text-zinc-200">Create your account to get started</CardDescription>
         </CardHeader>
         <CardContent>
           {!isFirebaseConfigured && (
@@ -73,7 +86,7 @@ export default function SignUpPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
+              <Label htmlFor="name" className="text-zinc-900 dark:text-zinc-100">Full Name</Label>
               <Input
                 id="name"
                 type="text"
@@ -85,7 +98,7 @@ export default function SignUpPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="voyagerId">Voyager ID</Label>
+              <Label htmlFor="voyagerId" className="text-zinc-900 dark:text-zinc-100">Voyager ID</Label>
               <Input
                 id="voyagerId"
                 type="text"
@@ -96,7 +109,7 @@ export default function SignUpPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email" className="text-zinc-900 dark:text-zinc-100">Email</Label>
               <Input
                 id="email"
                 type="email"
@@ -108,7 +121,7 @@ export default function SignUpPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password" className="text-zinc-900 dark:text-zinc-100">Password</Label>
               <Input
                 id="password"
                 type="password"
@@ -119,45 +132,13 @@ export default function SignUpPage() {
                 disabled={!isFirebaseConfigured}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="role">Role</Label>
-              <Select
-                value={role}
-                onValueChange={(value) => setRole(value as UserRole)}
-                disabled={!isFirebaseConfigured}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="voyager">Voyager (Passenger)</SelectItem>
-                  <SelectItem value="admin">Admin</SelectItem>
-                  <SelectItem value="manager">Manager</SelectItem>
-                  <SelectItem value="head-cook">Head Cook</SelectItem>
-                  <SelectItem value="supervisor">Supervisor</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="locale">Language</Label>
-              <Select value={locale} onValueChange={(v) => setLocale(v)} disabled={!isFirebaseConfigured}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="en">English</SelectItem>
-                  <SelectItem value="es">Español</SelectItem>
-                  <SelectItem value="fr">Français</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button type="submit" className="w-full" disabled={loading || !isFirebaseConfigured}>
-              {loading ? "Creating account..." : "Sign Up"}
+            <Button type="submit" className="w-full rounded-full font-bold shadow bg-gradient-to-r from-blue-500 to-cyan-500 text-white hover:from-blue-600 hover:to-cyan-600 transition" disabled={loading || !isFirebaseConfigured}>
+              {loading ? "Signing up..." : "Sign Up"}
             </Button>
           </form>
           <div className="mt-4 text-center text-sm">
-            <span className="text-muted-foreground">Already have an account? </span>
-            <Link href="/auth/signin" className="text-secondary hover:underline">
+            <span className="text-zinc-700 dark:text-zinc-200">Already have an account? </span>
+            <Link href="/auth/signin" className="text-blue-600 dark:text-cyan-400 hover:underline font-semibold">
               Sign In
             </Link>
           </div>

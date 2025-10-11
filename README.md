@@ -106,6 +106,19 @@ SeaSuite/
 6. **Open your browser**
    Navigate to [http://localhost:3000](http://localhost:3000)
 
+   Homepage:
+   <img width="1348" height="571" alt="image" src="https://github.com/user-attachments/assets/e59db8e2-d559-4d61-b8b8-1c0821c2974a" />
+   Admin Dashboard:
+   <img width="1311" height="768" alt="image" src="https://github.com/user-attachments/assets/8e10176e-e38a-4ada-80c0-39d2159399bf" />
+   Supervisor Dashboard:
+   <img width="1338" height="588" alt="image" src="https://github.com/user-attachments/assets/e7de40f7-e4f7-4f3d-8695-b649b51301ba" />
+   Manager Dashboard:
+   <img width="1339" height="629" alt="image" src="https://github.com/user-attachments/assets/0e579af8-fee1-4a34-9b31-4966b8074800" />
+   Head-Cook Dashboard:
+   <img width="1353" height="602" alt="image" src="https://github.com/user-attachments/assets/c075cf5d-a813-4f87-b162-523d5d3070b4" />
+   Voyager Dashboard:
+   <img width="1247" height="737" alt="image" src="https://github.com/user-attachments/assets/e6f84c53-c2ea-4cff-bf6e-8587e28f3411" />
+
 
 ## 🔐 Authentication & Authorization
 

@@ -61,8 +61,4 @@ pids
 .cache/
 .parcel-cache/
 
-cruise-ship-management.zip
-DEPLOYMENT.md
-.env.local
-
-Cruise Ship Management.docx.pdf
+/pnpm-lock.yaml  

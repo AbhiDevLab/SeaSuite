@@ -1,60 +1,78 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { collection, getDocs, addDoc, query, where, onSnapshot, orderBy } from "firebase/firestore"
-import { db } from "@/lib/firebase"
-import { useAuth } from "@/contexts/auth-context"
-import { logger } from "@/lib/logger"
-import type { StationeryItem, StationeryOrder } from "@/types"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { useToast } from "@/hooks/use-toast"
-import { ShoppingCart, Plus, Minus, Trash2 } from "lucide-react"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useState, useEffect } from "react";
+import {
+  collection,
+  getDocs,
+  addDoc,
+  query,
+  where,
+  onSnapshot,
+  orderBy,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { useAuth } from "@/contexts/auth-context";
+import { logger } from "@/lib/logger";
+import type { StationeryItem, StationeryOrder } from "@/types";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { ShoppingCart, Plus, Minus, Trash2 } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface CartItem extends StationeryItem {
-  quantity: number
+  quantity: number;
 }
 
 export function StationeryOrdering() {
-  const [items, setItems] = useState<StationeryItem[]>([])
-  const [cart, setCart] = useState<CartItem[]>([])
-  const [orders, setOrders] = useState<StationeryOrder[]>([])
-  const [loading, setLoading] = useState(true)
-  const [activeCategory, setActiveCategory] = useState<"all" | "gifts" | "chocolates" | "books">("all")
-  const { user } = useAuth()
-  const { toast } = useToast()
+  const [items, setItems] = useState<StationeryItem[]>([]);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [orders, setOrders] = useState<StationeryOrder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeCategory, setActiveCategory] = useState<
+    "all" | "gifts" | "chocolates" | "books"
+  >("all");
+  const { user } = useAuth();
+  const { toast } = useToast();
 
   useEffect(() => {
-    fetchItems()
-    const unsubscribe = subscribeOrders()
+    fetchItems();
+    const unsubscribe = subscribeOrders();
     return () => {
-      unsubscribe && unsubscribe()
-    }
-  }, [])
+      unsubscribe && unsubscribe();
+    };
+  }, []);
 
   const fetchItems = async () => {
     try {
-      const querySnapshot = await getDocs(collection(db, "stationeryMenu"))
+      const querySnapshot = await getDocs(collection(db, "stationeryMenu"));
       const itemsData = querySnapshot.docs
         .map((doc) => ({
           id: doc.id,
           ...doc.data(),
         }))
-        .filter((item: any) => item.available) as StationeryItem[]
-      setItems(itemsData)
+        .filter((item: any) => item.available) as StationeryItem[];
+      setItems(itemsData);
     } catch (error: any) {
       toast({
         title: "Error",
         description: "Failed to fetch catalog items",
         variant: "destructive",
-      })
-      logger.error("Failed to fetch stationery items", { error: error.message })
+      });
+      logger.error("Failed to fetch stationery items", {
+        error: error.message,
+      });
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const subscribeOrders = () => {
     try {
@@ -62,48 +80,58 @@ export function StationeryOrdering() {
         collection(db, "stationeryOrders"),
         where("voyagerId", "==", user!.id),
         orderBy("createdAt", "desc")
-      )
+      );
       return onSnapshot(qy, (snap) => {
         const data = snap.docs.map((d) => ({
           id: d.id,
           ...d.data(),
           createdAt: d.data().createdAt?.toDate?.() || new Date(),
           updatedAt: d.data().updatedAt?.toDate?.() || new Date(),
-        })) as StationeryOrder[]
-        setOrders(data)
-      })
+        })) as StationeryOrder[];
+        setOrders(data);
+      });
     } catch (error: any) {
-      logger.error("Failed to subscribe stationery orders", { error: error.message })
-      return () => {}
+      logger.error("Failed to subscribe stationery orders", {
+        error: error.message,
+      });
+      return () => {};
     }
-  }
+  };
 
   const addToCart = (item: StationeryItem) => {
-    const existingItem = cart.find((cartItem) => cartItem.id === item.id)
+    const existingItem = cart.find((cartItem) => cartItem.id === item.id);
     if (existingItem) {
       setCart(
-        cart.map((cartItem) => (cartItem.id === item.id ? { ...cartItem, quantity: cartItem.quantity + 1 } : cartItem)),
-      )
+        cart.map((cartItem) =>
+          cartItem.id === item.id
+            ? { ...cartItem, quantity: cartItem.quantity + 1 }
+            : cartItem
+        )
+      );
     } else {
-      setCart([...cart, { ...item, quantity: 1 }])
+      setCart([...cart, { ...item, quantity: 1 }]);
     }
     toast({
       title: "Added to cart",
       description: `${item.name} added to your cart`,
-    })
-  }
+    });
+  };
 
   const updateQuantity = (itemId: string, change: number) => {
     setCart(
       cart
-        .map((item) => (item.id === itemId ? { ...item, quantity: item.quantity + change } : item))
-        .filter((item) => item.quantity > 0),
-    )
-  }
+        .map((item) =>
+          item.id === itemId
+            ? { ...item, quantity: item.quantity + change }
+            : item
+        )
+        .filter((item) => item.quantity > 0)
+    );
+  };
 
   const removeFromCart = (itemId: string) => {
-    setCart(cart.filter((item) => item.id !== itemId))
-  }
+    setCart(cart.filter((item) => item.id !== itemId));
+  };
 
   const placeOrder = async () => {
     if (cart.length === 0) {
@@ -111,8 +139,8 @@ export function StationeryOrdering() {
         title: "Cart is empty",
         description: "Add items to your cart before placing an order",
         variant: "destructive",
-      })
-      return
+      });
+      return;
     }
 
     try {
@@ -124,14 +152,20 @@ export function StationeryOrdering() {
           name: item.name,
           price: item.price,
         })),
-        totalAmount: cart.reduce((sum, item) => sum + item.price * item.quantity, 0),
+        totalAmount: cart.reduce(
+          (sum, item) => sum + item.price * item.quantity,
+          0
+        ),
         status: "pending" as const,
         createdAt: new Date(),
         updatedAt: new Date(),
-      }
+      };
 
-      const docRef = await addDoc(collection(db, "stationeryOrders"), orderData)
-      logger.logOrderPlaced(user!.id, "stationery", docRef.id)
+      const docRef = await addDoc(
+        collection(db, "stationeryOrders"),
+        orderData
+      );
+      logger.logOrderPlaced(user!.id, "stationery", docRef.id);
 
       // Notify supervisor role
       try {
@@ -144,7 +178,7 @@ export function StationeryOrdering() {
             body: `Order ${docRef.id} placed by ${user!.name || user!.email}`,
             metadata: { orderId: docRef.id },
           }),
-        })
+        });
       } catch (e) {
         // non-blocking
       }
@@ -152,26 +186,34 @@ export function StationeryOrdering() {
       toast({
         title: "Order placed successfully",
         description: "Your stationery order has been submitted",
-      })
+      });
 
-      setCart([])
+      setCart([]);
     } catch (error: any) {
       toast({
         title: "Error",
         description: "Failed to place order",
         variant: "destructive",
-      })
-      logger.error("Failed to place stationery order", { error: error.message })
+      });
+      logger.error("Failed to place stationery order", {
+        error: error.message,
+      });
     }
-  }
+  };
 
-  const filteredItems = activeCategory === "all" ? items : items.filter((item) => item.category === activeCategory)
+  const filteredItems =
+    activeCategory === "all"
+      ? items
+      : items.filter((item) => item.category === activeCategory);
 
-  const cartTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0)
-  const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0)
+  const cartTotal = cart.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
+  const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   if (loading) {
-    return <div className="text-center">Loading catalog...</div>
+    return <div className="text-center">Loading catalog...</div>;
   }
 
   return (
@@ -179,7 +221,9 @@ export function StationeryOrdering() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold">Stationery Catalog</h2>
-          <p className="text-muted-foreground">Order gifts, chocolates, and books</p>
+          <p className="text-muted-foreground">
+            Order gifts, chocolates, and books
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <ShoppingCart className="h-5 w-5 text-muted-foreground" />
@@ -190,7 +234,10 @@ export function StationeryOrdering() {
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Catalog Items */}
         <div className="lg:col-span-2">
-          <Tabs value={activeCategory} onValueChange={(v) => setActiveCategory(v as any)}>
+          <Tabs
+            value={activeCategory}
+            onValueChange={(v) => setActiveCategory(v as any)}
+          >
             <TabsList>
               <TabsTrigger value="all">All</TabsTrigger>
               <TabsTrigger value="gifts">Gifts</TabsTrigger>
@@ -213,7 +260,9 @@ export function StationeryOrdering() {
                     </CardHeader>
                     <CardContent>
                       <div className="flex items-center justify-between">
-                        <span className="text-xl font-bold text-primary">${item.price.toFixed(2)}</span>
+                        <span className="text-xl font-bold text-primary">
+                          ${item.price.toFixed(2)}
+                        </span>
                         <Button size="sm" onClick={() => addToCart(item)}>
                           <Plus className="mr-2 h-4 w-4" />
                           Add
@@ -227,7 +276,9 @@ export function StationeryOrdering() {
               {filteredItems.length === 0 && (
                 <Card>
                   <CardContent className="py-8 text-center">
-                    <p className="text-muted-foreground">No items available in this category</p>
+                    <p className="text-muted-foreground">
+                      No items available in this category
+                    </p>
                   </CardContent>
                 </Card>
               )}
@@ -245,15 +296,22 @@ export function StationeryOrdering() {
             </CardHeader>
             <CardContent className="space-y-4">
               {cart.length === 0 ? (
-                <p className="text-center text-sm text-muted-foreground">Your cart is empty</p>
+                <p className="text-center text-sm text-muted-foreground">
+                  Your cart is empty
+                </p>
               ) : (
                 <>
                   <div className="space-y-2">
                     {cart.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between border-b pb-2">
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between border-b pb-2"
+                      >
                         <div className="flex-1">
                           <p className="text-sm font-medium">{item.name}</p>
-                          <p className="text-xs text-muted-foreground">${item.price.toFixed(2)} each</p>
+                          <p className="text-xs text-muted-foreground">
+                            ${item.price.toFixed(2)} each
+                          </p>
                         </div>
                         <div className="flex items-center gap-2">
                           <Button
@@ -264,7 +322,9 @@ export function StationeryOrdering() {
                           >
                             <Minus className="h-3 w-3" />
                           </Button>
-                          <span className="w-8 text-center text-sm">{item.quantity}</span>
+                          <span className="w-8 text-center text-sm">
+                            {item.quantity}
+                          </span>
                           <Button
                             size="icon"
                             variant="outline"
@@ -288,7 +348,9 @@ export function StationeryOrdering() {
                   <div className="border-t pt-2">
                     <div className="flex items-center justify-between font-bold">
                       <span>Total:</span>
-                      <span className="text-lg text-primary">${cartTotal.toFixed(2)}</span>
+                      <span className="text-lg text-primary">
+                        ${cartTotal.toFixed(2)}
+                      </span>
                     </div>
                   </div>
                   <Button className="w-full" onClick={placeOrder}>
@@ -306,26 +368,32 @@ export function StationeryOrdering() {
             </CardHeader>
             <CardContent>
               {orders.length === 0 ? (
-                <p className="text-center text-sm text-muted-foreground">No orders yet</p>
+                <p className="text-center text-sm text-muted-foreground">
+                  No orders yet
+                </p>
               ) : (
                 <div className="space-y-2">
                   {orders.slice(0, 3).map((order) => (
                     <div key={order.id} className="rounded-lg border p-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">${order.totalAmount.toFixed(2)}</span>
+                        <span className="text-sm font-medium">
+                          ${order.totalAmount.toFixed(2)}
+                        </span>
                         <Badge
                           variant={
                             order.status === "delivered"
                               ? "default"
                               : order.status === "ready"
-                                ? "secondary"
-                                : "outline"
+                              ? "secondary"
+                              : "outline"
                           }
                         >
                           {order.status}
                         </Badge>
                       </div>
-                      <p className="text-xs text-muted-foreground">{order.items.length} items</p>
+                      <p className="text-xs text-muted-foreground">
+                        {order.items.length} items
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -335,5 +403,7 @@ export function StationeryOrdering() {
         </div>
       </div>
     </div>
-  )
+  );
 }
+
+export default StationeryOrdering;
